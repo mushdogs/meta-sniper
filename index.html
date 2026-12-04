@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta Handle Live Checker</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0b0e14; color: #e6edf3; padding: 16px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 14px; padding: 16px; max-width: 540px; margin: 0 auto 14px; }
+    h1 { font-size: 18px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #21262d; color: #8b949e; }
+    .badge.live { background: #122d1f; color: #3fb950; border: 1px solid #238636; }
+    label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 6px; }
+    textarea, input { width: 100%; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 10px; padding: 10px; font-size: 14px; margin-bottom: 12px; }
+    textarea { height: 110px; resize: vertical; }
+    .row { display: flex; gap: 10px; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .start { background: #238636; color: #fff; }
+    .stop { background: #da3633; color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+    .stat { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 8px 4px; }
+    .stat strong { display: block; font-size: 16px; }
+    .stat span { font-size: 11px; color: #8b949e; }
+    .feed { max-height: 300px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+    .item { padding: 8px 10px; border-radius: 8px; background: #0d1117; border: 1px solid #21262d; display: flex; justify-content: space-between; }
+    .open { border-color: #238636; background: #122d1f; color: #3fb950; font-weight: 700; }
+    .taken { color: #8b949e; }
+    .warn { color: #d29922; border-color: #9e6a03; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Meta Handle Menu <span id="statusBadge" class="badge">IDLE</span></h1>
+    <label>Discord Webhook URL</label>
+    <input id="webhook" type="text" value="https://discord.com/api/webhooks/1573699717668540469/kYoRVyRfFtkcLTOAacLEdwFzu9mc8tcTg_uCM6J6qsmSBqYNx0CBngalxHnBc3wO-Aqv" />
+
+    <label>Target Handles (comma or new-line separated)</label>
+    <textarea id="targets">wobbl, gooblin, alexg, drake, mushy, mushypthedanishtart, zab, zag, zap, zed, zen, zep, zig, zin, zip, zoo, ice, icy, ids, iff, ifs, ilk, ill, imp, ink, inn, ins, ion, ire, irk, ish, ism, ist, its, ivy, ixt, ace, arc, axe, bit, bot, box, bug, coy, cut, dot, duo, end, era, evo, fax, fit, fix, fox, gem, gig, gut, guy, hex, hit, hub, hug, jam, jet, jig, job</textarea>
+
+    <label>Checks Per Second (1–10)</label>
+    <input id="rate" type="number" min="1" max="10" value="10" />
+
+    <div class="row">
+      <button class="start" onclick="startScan()">Start Live Menu</button>
+      <button class="stop" onclick="stopScan()">Stop</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><strong id="checkedCount">0</strong><span>Checked</span></div>
+      <div class="stat"><strong id="openCount" style="color:#3fb950">0</strong><span>Open</span></div>
+      <div class="stat"><strong id="takenCount">0</strong><span>Taken</span></div>
+      <div class="stat"><strong id="errCount" style="color:#d29922">0</strong><span>Blocked/Err</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Live Feed</label>
+    <div id="feed" class="feed"></div>
+  </div>
+
+  <script>
+    let running = false;
+    let index = 0;
+    let stats = { checked: 0, open: 0, taken: 0, err: 0 };
+    const alerted = new Set();
+
+    function logItem(text, cls) {
+      const feed = document.getElementById("feed");
+      const div = document.createElement("div");
+      div.className = "item " + cls;
+      div.innerHTML = text;
+      feed.prepend(div);
+      if (feed.children.length > 80) feed.removeChild(feed.lastChild);
+    }
+
+    function updateStats() {
+      document.getElementById("checkedCount").textContent = stats.checked;
+      document.getElementById("openCount").textContent = stats.open;
+      document.getElementById("takenCount").textContent = stats.taken;
+      document.getElementById("errCount").textContent = stats.err;
+    }
+
+    async function notifyDiscord(handle) {
+      if (alerted.has(handle)) return;
+      alerted.add(handle);
+      const url = document.getElementById("webhook").value.trim();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: `@everyone 🚨 **META HANDLE OPEN:** \`@${handle}\`\n👉 Claim now: https://auth.meta.com/settings/account/`
+          })
+        });
+      } catch {}
+    }
+
+    async function checkOne(handle) {
+      try {
+        // Uses public CORS-safe proxy check against Meta profile URL
+        const target = encodeURIComponent(`https://horizon.meta.com/profile/${handle}`);
+        const res = await fetch(`https://api.allorigins.win/get?url=${target}`);
+        const data = await res.json();
+        const html = data?.contents || "";
+        const httpCode = data?.status?.http_code || 0;
+
+        stats.checked++;
+        if (httpCode === 404 || html.includes("Page Not Found") || html.includes("isn't available")) {
+          stats.open++;
+          logItem(`<span>@${handle}</span><span>OPEN 🚨</span>`, "open");
+          await notifyDiscord(handle);
+        } else if (httpCode === 429 || !html) {
+          stats.err++;
+          logItem(`<span>@${handle}</span><span>RATE LIMIT (${httpCode})</span>`, "warn");
+        } else {
+          stats.taken++;
+          logItem(`<span>@${handle}</span><span>TAKEN</span>`, "taken");
+        }
+      } catch {
+        stats.checked++;
+        stats.err++;
+        logItem(`<span>@${handle}</span><span>NETWORK ERR</span>`, "warn");
+      }
+      updateStats();
+    }
+
+    async function startScan() {
+      if (running) return;
+      running = true;
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = "RUNNING";
+      badge.className = "badge live";
+
+      while (running) {
+        const list = document.getElementById("targets").value
+          .split(/[\s,]+/)
+          .map(s => s.trim().replace(/^@+/, "").toLowerCase())
+          .filter(Boolean);
+
+        if (!list.length) break;
+        const rate = Math.min(10, Math.max(1, Number(document.getElementById("rate").value) || 5));
+
+        const batch = [];
+        for (let i = 0; i < rate; i++) {
+          const handle = list[index % list.length];
+          index++;
+          batch.push(checkOne(handle));
+        }
+
+        await Promise.all(batch);
+        await new Promise(r => setTimeout(r, 1000));
+      }
+    }
+
+    function stopScan() {
+      running = false;
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = "STOPPED";
+      badge.className = "badge";
+    }
+  </script>
+</body>
+</html>
