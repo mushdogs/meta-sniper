@@ -36,7 +36,49 @@ const WATCHLIST = Array.from(
   )
 );
 
-const DELAY_MS = 550; // Pace requests gently to avoid rate limits
+const DELAY_MS = 550;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function checkHandle(handle
+async function checkHandle(handle) {
+  const res = await fetch(`https://horizon.meta.com/profile/${handle}`, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15"
+    }
+  });
+  const html = await res.text();
+  return (
+    res.status === 404 ||
+    html.includes("Page Not Found") ||
+    html.includes("isn't available")
+  );
+}
+
+async function sendDiscordAlert(handle) {
+  await fetch(DISCORD_WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      content: `🚨 **META HANDLE AVAILABLE:** \`@${handle}\`\n👉 Claim now: https://auth.meta.com/settings/account/`
+    })
+  });
+}
+
+async function runBatch() {
+  console.log(`Checking ${WATCHLIST.length} total targets...`);
+  for (const handle of WATCHLIST) {
+    try {
+      const available = await checkHandle(handle);
+      if (available) {
+        console.log(`OPEN: @${handle}`);
+        await sendDiscordAlert(handle);
+      }
+    } catch (err) {
+      console.error(`Error on @${handle}:`, err.message);
+    }
+    await sleep(DELAY_MS);
+  }
+  console.log("Pass complete.");
+}
+
+runBatch();
