@@ -10,22 +10,17 @@ const CUSTOM_TARGETS = [
   "mushypthedanishtart"
 ];
 
+// 60 unique 3-letter names: 10 starting with 'z', 20 starting with 'i', 30 random
 const THREE_LETTER_PICKS = [
-  "ace","arc","axe","bit","bot","box","bug","coy","cut","dot","duo","end","era","evo","fax","fit","fix","fox","gem","gig",
-  "gut","guy","hex","hit","hub","hug","ice","ink","ion","jam","jet","jig","job","joy","jug","key","kid","kit","lab","lap",
-  "law","lex","lid","lit","log","lot","low","lux","mad","map","max","mid","mix","mod","mug","net","new","nil","nip","nod",
-  "nom","nor","not","now","nub","nut","oak","oar","odd","off","oil","old","one","opt","orb","ore","out","owl","own","pad",
-  "pan","par","paw","pay","peg","pen","pep","per","pet","pew","pie","pig","pin","pip","pit","ply","pod","pop","pot","pow",
-  "pro","pry","pub","pug","pun","pup","pus","put","rag","rah","ram","ran","rap","rat","raw","ray","red","ref","reg","rep",
-  "rib","rid","rig","rim","rip","rob","rod","roe","rot","row","rub","rue","rug","rum","run","rut","rye","blt","bop","bra",
-  "bro","bru","bum","bun","bus","but","cab","cad","cam","can","cap","car","cat","caw","cob","cod","cog","con","coo","cop",
-  "cot","cow","cox","cry","cub","cud","cue","cup","cur","dab","dad","dag","dam","dan","dap","day","den","dew","die","dig",
-  "dim","din","dip","doe","dog","don","dry","dub","dud","due","dug","duh","dun","dye","ear","eat","ebb","eel","egg","ego",
-  "eke","elf","elk","elm","emu","ere","erg","err","eve","ewe","eye","fad","fan","far","fat","fee","fen","few","fez","fib",
-  "fig","fin","fir","flu","fly","foe","fog","fop","for","fry","fun","fur","gab","gad","gag","gal","gap","gar","gas","gay",
-  "gel","get","gin","gnu","gob","god","goo","got","gum","gun","gym","gyp","vox","vex","nix","nox","zen","zep","zig","zip",
-  "zit","zoo","aby","aft","age","ago","aid","aim","air","ais","ale","all","alp","alt","amp","amu","ana","and","ani","ant",
-  "any","ape","app","apt","are","ark","arm","art","ash","ask","asp","ass","ate","auk","awe","awl","awn","aye","bad","bag"
+  // 10 starting with 'z'
+  "zab", "zag", "zap", "zed", "zen", "zep", "zig", "zin", "zip", "zoo",
+  // 20 starting with 'i'
+  "ice", "icy", "ids", "iff", "ifs", "ilk", "ill", "imp", "ink", "inn",
+  "ins", "ion", "ire", "irk", "ish", "ism", "ist", "its", "ivy", "ixt",
+  // 30 random 3-letter names
+  "ace", "arc", "axe", "bit", "bot", "box", "bug", "coy", "cut", "dot",
+  "duo", "end", "era", "evo", "fax", "fit", "fix", "fox", "gem", "gig",
+  "gut", "guy", "hex", "hit", "hub", "hug", "jam", "jet", "jig", "job"
 ];
 
 const WATCHLIST = Array.from(
