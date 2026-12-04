@@ -1,7 +1,7 @@
 const DISCORD_WEBHOOK_URL =
   "https://discord.com/api/webhooks/1573699717668540469/kYoRVyRfFtkcLTOAacLEdwFzu9mc8tcTg_uCM6J6qsmSBqYNx0CBngalxHnBc3wO-Aqv";
 
-const CUSTOM_TARGETS = ["wobbl", "gooblin", "alexg", "drake", "mushy"];
+const CUSTOM_TARGETS = ["wobbl", "gooblin", "alexg", "drake", "mushypthedanishtart"];
 
 // Generates all 17,576 three-letter combinations (aaa through zzz)
 function getAllThreeLetterHandles() {
